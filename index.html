@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan B — Timeline Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0D1B35;--navy2:#1A2F57;--navy3:#243C6E;
+  --blue:#1A6FD4;--blue-lt:#D6E8FB;
+  --orange:#E05C00;--org-lt:#FFF0E6;
+  --green:#00924A;--yellow:#FFF2CC;--yel-hdr:#E07B00;
+  --white:#FFFFFF;--bg:#F4F6FA;--border:#D0D9E8;
+  --text:#0D1B35;--muted:#6B7A99;
+}
+body{font-family:'IBM Plex Sans Thai',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:60px}
+header{background:var(--navy);padding:16px 28px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:100;border-bottom:2px solid var(--navy3)}
+.logo{width:34px;height:34px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;color:#fff;flex-shrink:0}
+.hd-title{font-size:14px;font-weight:600;color:#fff}
+.hd-sub{font-size:10px;color:#7A9CC8;font-family:'IBM Plex Mono',monospace;margin-top:1px}
+.hd-badge{margin-left:auto;background:var(--navy3);color:#7A9CC8;font-size:10px;padding:3px 9px;border-radius:20px;font-family:'IBM Plex Mono',monospace}
+.main{max-width:820px;margin:0 auto;padding:28px 18px 0}
+.card{background:#fff;border-radius:14px;border:1px solid var(--border);padding:24px 28px;margin-bottom:18px}
+.card-title{font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:1px;margin-bottom:18px;display:flex;align-items:center;gap:7px}
+.card-title::before{content:'';display:inline-block;width:3px;height:13px;background:var(--blue);border-radius:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.field input{height:40px;border:1.5px solid var(--border);border-radius:8px;padding:0 12px;font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;color:var(--text);background:#FAFBFD;outline:none;transition:border-color .15s,box-shadow .15s}
+.field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,111,212,.1);background:#fff}
+.pills{display:flex;gap:7px;flex-wrap:wrap;margin-top:4px}
+.pill{padding:6px 14px;font-size:12px;font-weight:500;border:1.5px solid var(--border);border-radius:20px;cursor:pointer;background:#FAFBFD;color:var(--muted);transition:all .15s;user-select:none}
+.pill:hover{border-color:var(--blue);color:var(--blue)}
+.pill.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn-gen{width:100%;height:46px;background:var(--navy);color:#fff;border:none;border-radius:10px;font-family:'IBM Plex Sans Thai',sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-top:18px;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,transform .1s}
+.btn-gen:hover{background:var(--navy2)}.btn-gen:active{transform:scale(.99)}
+#out{display:none}
+.res-hdr{background:var(--navy);border-radius:14px 14px 0 0;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.res-name{font-size:15px;font-weight:600;color:#fff}
+.res-sub{font-size:10px;color:#7A9CC8;margin-top:2px;font-family:'IBM Plex Mono',monospace}
+.res-oabadge{display:inline-block;background:var(--green);color:#fff;padding:2px 9px;border-radius:10px;font-size:10.5px;font-weight:700;margin-top:5px}
+.btn-dl{background:var(--green);color:#fff;border:none;border-radius:8px;padding:10px 16px;font-family:'IBM Plex Sans Thai',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:background .15s,transform .1s;flex-shrink:0}
+.btn-dl:hover{background:#007A3E}.btn-dl:active{transform:scale(.98)}
+.tbl-card{background:#fff;border:1px solid var(--border);border-top:none;border-radius:0 0 14px 14px;overflow:hidden;margin-bottom:18px}
+.sec-bar{padding:10px 18px;font-size:11.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+.sec-bar.adapted{background:var(--navy);color:#fff}
+.sec-bar.final{background:var(--orange);color:#fff}
+.sec-bar .dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.45);flex-shrink:0}
+.tbl-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead tr{background:#EEF2FB}
+thead th{padding:8px 11px;text-align:left;font-size:10px;font-weight:700;color:var(--navy2);text-transform:uppercase;letter-spacing:.4px;border-bottom:1.5px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid #EEF2FB}
+tbody tr:last-child{border-bottom:none}
+tbody td{padding:8px 11px;vertical-align:middle;line-height:1.45}
+tr.rp td{background:var(--blue-lt);color:#003D7A}
+tr.rp td:first-child{font-weight:700}
+tr.rc td{background:var(--org-lt);color:#7D2A00}
+tr.rc td:first-child{font-weight:700}
+tr.ro td{background:var(--navy);color:#fff;font-weight:700}
+tr.ro td:first-child{text-align:center;font-size:15px}
+.dur{display:inline-block;padding:1px 7px;border-radius:9px;font-size:10.5px;font-weight:600;background:rgba(0,0,0,.07)}
+tr.ro .dur{background:rgba(255,255,255,.15)}
+.dt{font-family:'IBM Plex Mono',monospace;font-size:11px;white-space:nowrap}
+.rm{font-size:11px;color:var(--muted)}
+tr.rp .rm{color:#2255AA}
+tr.rc .rm{color:#9B4A1A}
+tr.ro .rm{color:rgba(255,255,255,.65)}
+.td-edit{padding:4px 6px !important;min-width:125px}
+.td-calc{color:var(--muted) !important;font-style:italic}
+.date-inp{width:118px;height:28px;border:1.5px solid var(--border);border-radius:6px;padding:0 6px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text);background:#fff;cursor:pointer;outline:none;transition:border-color .15s,box-shadow .15s}
+.date-inp:hover{border-color:var(--blue)}
+.date-inp:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,111,212,.12)}
+tr.rp .date-inp{background:#EAF2FF;border-color:#7AAEE8;color:#003D7A}
+tr.rc .date-inp{background:#FFF5EE;border-color:#E8A07A;color:#7D2A00}
+.edit-hint{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);padding:6px 18px 10px;border-top:1px dashed var(--border)}
+.edit-hint svg{flex-shrink:0;color:var(--blue)}
+.leg{display:flex;gap:14px;flex-wrap:wrap;padding:9px 18px 12px;border-top:1px solid #EEF2FB}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.leg-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.sec-gap{height:5px;background:var(--bg)}
+.risk{border:1.5px solid #F0C060;border-radius:10px;overflow:hidden;margin-bottom:18px}
+.risk-hdr{background:var(--yel-hdr);color:#fff;padding:8px 14px;font-size:11.5px;font-weight:700;display:flex;align-items:center;gap:6px}
+.risk-body{background:var(--yellow);padding:11px 16px}
+.risk-body li{font-size:11px;color:#5A3800;line-height:1.65;margin-left:14px}
+.risk-body li+li{margin-top:3px}
+@media(max-width:580px){
+  .grid2{grid-template-columns:1fr}
+  .res-hdr{flex-direction:column;align-items:flex-start}
+  .btn-dl{width:100%;justify-content:center}
+  .card{padding:18px 14px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">PB</div>
+  <div>
+    <div class="hd-title">Timeline Generator</div>
+    <div class="hd-sub">PLAN B MEDIA · PRODUCTION SCHEDULE</div>
+  </div>
+  <div class="hd-badge">v3.0</div>
+</header>
+
+<div class="main">
+  <div class="card">
+    <div class="card-title">ข้อมูลแคมเปญ</div>
+    <div class="grid2" style="margin-bottom:12px">
+      <div class="field">
+        <label>ชื่อ Client</label>
+        <input type="text" id="fClient" placeholder="เช่น Samsung, Nike">
+      </div>
+      <div class="field">
+        <label>ชื่อสื่อ / Media</label>
+        <input type="text" id="fMedia" placeholder="เช่น Plan B TV 80Red">
+      </div>
+    </div>
+    <div class="grid2" style="margin-bottom:14px">
+      <div class="field">
+        <label>วัน Ads on Air ★</label>
+        <input type="date" id="fOnAir">
+      </div>
+      <div class="field">
+        <label>ช่วงสัญญา (Period)</label>
+        <input type="text" id="fPeriod" placeholder="เช่น 1–15 Jun'26">
+      </div>
+    </div>
+    <div class="field">
+      <label>ประเภทสื่อ</label>
+      <div class="pills" id="pills">
+        <div class="pill active" data-v="digital">Digital / DOOH</div>
+        <div class="pill" data-v="static">Static Billboard</div>
+        <div class="pill" data-v="transit">Transit / Bus Wrap</div>
+        <div class="pill" data-v="mall">Mall / Retail</div>
+        <div class="pill" data-v="airport">Airport</div>
+      </div>
+    </div>
+    <button class="btn-gen" id="btnGen">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      สร้าง Timeline
+    </button>
+  </div>
+
+  <div id="out">
+    <div class="res-hdr">
+      <div>
+        <div class="res-name" id="rName"></div>
+        <div class="res-sub" id="rSub"></div>
+        <div class="res-oabadge" id="rOA"></div>
+      </div>
+      <button class="btn-dl" id="btnDl">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        ดาวน์โหลด Excel
+      </button>
+    </div>
+
+    <div class="tbl-card">
+      <div class="sec-bar adapted"><span class="dot"></span> Adapted · ขั้นตอนครีเอทีฟ</div>
+      <div class="tbl-scroll">
+        <table>
+          <thead><tr>
+            <th style="width:36px">#</th>
+            <th>รายการ / Milestone</th>
+            <th style="width:130px">วันเริ่ม</th>
+            <th style="width:110px">วันสิ้นสุด</th>
+            <th style="width:90px">ระยะเวลา</th>
+            <th>หมายเหตุ</th>
+          </tr></thead>
+          <tbody id="tbodyAdapted"></tbody>
+        </table>
+      </div>
+      <div class="sec-gap"></div>
+      <div class="sec-bar final"><span class="dot"></span> Final · ขั้นตอนผลิตและส่งมอบ</div>
+      <div class="tbl-scroll">
+        <table>
+          <thead><tr>
+            <th style="width:36px">#</th>
+            <th>รายการ / Milestone</th>
+            <th style="width:130px">วันเริ่ม</th>
+            <th style="width:110px">วันสิ้นสุด</th>
+            <th style="width:90px">ระยะเวลา</th>
+            <th>หมายเหตุ</th>
+          </tr></thead>
+          <tbody id="tbodyFinal"></tbody>
+        </table>
+      </div>
+      <div class="edit-hint">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        คลิกที่ช่องวันที่เพื่อแก้ไข — วันสิ้นสุดของขั้นตอนก่อนหน้าจะปรับอัตโนมัติ
+      </div>
+      <div class="leg">
+        <div class="leg-item"><div class="leg-dot" style="background:var(--blue-lt);border:1.5px solid #7AAEE8"></div> ขั้นตอน Production</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--org-lt);border:1.5px solid #E8A07A"></div> แก้ไข / Revision</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--navy)"></div> Major Milestone</div>
+      </div>
+    </div>
+
+    <div id="riskBox"></div>
+  </div>
+</div>
+
+<script>
+// ── PILLS ──────────────────────────────────────────────────────────────────
+document.querySelectorAll('.pill').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+  });
+});
+
+// ── MEDIA CONFIG ───────────────────────────────────────────────────────────
+const CFG = {
+  digital: {
+    adapted: [
+      { key:'brief',   label:'รับ Brief / Kick-off',        type:'rp', dBefore:21, remark:'รับ Brief และกำหนด concept direction กับ Client' },
+      { key:'design',  label:'ออกแบบ / Design Draft',       type:'rp', dBefore:14, remark:'จัดทำ artwork ตาม concept ที่ตกลงกัน' },
+      { key:'revise',  label:'แก้ไขตามคอมเมนต์',            type:'rc', dBefore:10, remark:'ปรับแก้ตาม feedback รอบแรกของ Client' },
+    ],
+    final: [
+      { key:'approve', label:'Approve Final Artwork',        type:'rp', dBefore:7,  remark:'Client อนุมัติ artwork ฉบับ final' },
+      { key:'submit',  label:'ส่ง Material เข้าระบบสื่อ',   type:'rp', dBefore:5,  remark:'อัปโหลดไฟล์และ schedule ใน CMS' },
+      { key:'qc',      label:'QC / Test Display',            type:'rp', dBefore:3,  remark:'ตรวจสอบการแสดงผลบน screen จริง' },
+      { key:'onair',   label:'Ads On Air',                   type:'ro', dBefore:0,  remark:'เริ่มออกอากาศ / เปิดใช้งานสื่อ' },
+    ],
+  },
+  static: {
+    adapted: [
+      { key:'brief',   label:'รับ Brief / Kick-off',        type:'rp', dBefore:35, remark:'รับ Brief และกำหนดขนาด / สเปคไฟล์บิลบอร์ด' },
+      { key:'design',  label:'ออกแบบ / Design Draft',       type:'rp', dBefore:28, remark:'จัดทำ artwork ตามสเปคบิลบอร์ด' },
+      { key:'revise',  label:'แก้ไขตามคอมเมนต์',            type:'rc', dBefore:24, remark:'ปรับแก้ตาม feedback รอบแรกของ Client' },
+    ],
+    final: [
+      { key:'approve', label:'Approve Final Artwork',        type:'rp', dBefore:18, remark:'Client อนุมัติ artwork พร้อมส่งพิมพ์' },
+      { key:'print',   label:'ส่งพิมพ์ / Printing',         type:'rp', dBefore:10, remark:'พิมพ์ Vinyl / Flex ขนาดจริงตามสเปค' },
+      { key:'install', label:'ติดตั้ง / Installation',       type:'rp', dBefore:3,  remark:'ขึ้นงานที่ตำแหน่งบิลบอร์ด + ตรวจรับ' },
+      { key:'onair',   label:'Ads On Air',                   type:'ro', dBefore:0,  remark:'เปิดสื่อ / ยืนยันการแสดงโฆษณา' },
+    ],
+  },
+  transit: {
+    adapted: [
+      { key:'brief',   label:'รับ Brief / Kick-off',        type:'rp', dBefore:42, remark:'รับ Brief และเทมเพลตรถ / ขนาดตัวถัง' },
+      { key:'design',  label:'ออกแบบ / Design Draft',       type:'rp', dBefore:35, remark:'ออกแบบ wrap ตามโมเดลตัวถังรถ' },
+      { key:'revise',  label:'แก้ไขตามคอมเมนต์',            type:'rc', dBefore:30, remark:'ปรับแก้ตาม feedback รอบแรกของ Client' },
+    ],
+    final: [
+      { key:'approve', label:'Approve Final Artwork',        type:'rp', dBefore:21, remark:'Client อนุมัติ artwork ก่อนส่งผลิต wrap' },
+      { key:'wrap',    label:'ผลิต Wrap / Production',       type:'rp', dBefore:10, remark:'พิมพ์และตัดสติกเกอร์ตามสเปครถ' },
+      { key:'install', label:'ติด Wrap / Installation',      type:'rp', dBefore:3,  remark:'ติด Wrap บนตัวถังรถ + ตรวจรับ' },
+      { key:'onair',   label:'Ads On Air',                   type:'ro', dBefore:0,  remark:'รถออกให้บริการพร้อมโฆษณา' },
+    ],
+  },
+  mall: {
+    adapted: [
+      { key:'brief',   label:'รับ Brief / Kick-off',        type:'rp', dBefore:28, remark:'รับ Brief และ floor plan ตำแหน่งสื่อ' },
+      { key:'design',  label:'ออกแบบ / Design Draft',       type:'rp', dBefore:21, remark:'ออกแบบ artwork ตาม spec สื่อ mall' },
+      { key:'revise',  label:'แก้ไขตามคอมเมนต์',            type:'rc', dBefore:17, remark:'ปรับแก้ตาม feedback Client + mall' },
+    ],
+    final: [
+      { key:'approve', label:'Approve + ยื่น Mall Approval', type:'rp', dBefore:10, remark:'อนุมัติ artwork + ยื่นขออนุมัติ mall' },
+      { key:'prod',    label:'ผลิตและจัดส่ง / Production',   type:'rp', dBefore:5,  remark:'ผลิตสื่อและจัดส่งเข้า mall' },
+      { key:'install', label:'ติดตั้ง / Installation',       type:'rp', dBefore:2,  remark:'ติดตั้งและ set up ภายใน mall' },
+      { key:'onair',   label:'Ads On Air',                   type:'ro', dBefore:0,  remark:'เปิดให้ traffic เห็นสื่อ' },
+    ],
+  },
+  airport: {
+    adapted: [
+      { key:'brief',   label:'รับ Brief / Kick-off',        type:'rp', dBefore:45, remark:'รับ Brief + เริ่มเตรียมเอกสาร AOT' },
+      { key:'design',  label:'ออกแบบ / Design Draft',       type:'rp', dBefore:38, remark:'ออกแบบตาม spec สนามบิน' },
+      { key:'revise',  label:'แก้ไขตามคอมเมนต์',            type:'rc', dBefore:33, remark:'ปรับแก้ตาม feedback Client + AOT' },
+    ],
+    final: [
+      { key:'aot',     label:'ขออนุมัติ AOT / Authority',   type:'rc', dBefore:25, remark:'รอ AOT / สนามบินตรวจสอบและอนุมัติ artwork' },
+      { key:'approve', label:'Approve Final Artwork',        type:'rp', dBefore:18, remark:'Client อนุมัติ final หลัง AOT ผ่าน' },
+      { key:'prod',    label:'ผลิต / Production',            type:'rp', dBefore:7,  remark:'พิมพ์และผลิตสื่อตามสเปคสนามบิน' },
+      { key:'install', label:'ติดตั้ง / Installation',       type:'rp', dBefore:3,  remark:'ติดตั้งในพื้นที่สนามบิน (ต้องมี AOT escort)' },
+      { key:'onair',   label:'Ads On Air',                   type:'ro', dBefore:0,  remark:'เริ่มแสดงโฆษณา ณ สนามบิน' },
+    ],
+  },
+};
+
+const RISK = {
+  digital: [
+    'ตรวจสอบ CMS access และ spec ไฟล์ (ขนาด, format, frame rate) กับทีม IT สื่อล่วงหน้า',
+    'ทดสอบการแสดงผลบน screen จริงก่อนวัน On Air อย่างน้อย 3 วัน',
+    'เผื่อเวลาสำหรับ network latency และการ upload ไฟล์ขนาดใหญ่',
+  ],
+  static: [
+    'ระยะเวลาพิมพ์อาจยาวขึ้นหากโรงพิมพ์มีงาน rush หลายชิ้นในช่วงเดียวกัน',
+    'ตรวจสอบพยากรณ์อากาศก่อนกำหนดวันติดตั้ง (ฝน / ลมแรง)',
+    'ยืนยัน permit และ key holder กับเจ้าของป้ายก่อนวันติดตั้ง',
+  ],
+  transit: [
+    'ยืนยันจำนวนรถและ schedule การนำเข้า wrap กับ operator ล่วงหน้า',
+    'เผื่อ buffer 20–30% สำหรับ wrap ที่มีโค้งหรือส่วนตัวถังซับซ้อน',
+    'วางแผน removal date ล่วงหน้าเพื่อไม่กระทบรอบการเดินรถ',
+  ],
+  mall: [
+    'ยื่น mall approval อย่างน้อย 2 สัปดาห์ก่อน On Air พร้อม artwork file และ mock-up',
+    'ตรวจสอบ mall event calendar ที่อาจกระทบพื้นที่หรือ traffic',
+    'ประสานงาน facility management สำหรับ booking ลิฟต์สินค้าและ crew entry',
+  ],
+  airport: [
+    'AOT / สนามบินใช้เวลาอนุมัติ 2–3 สัปดาห์ ต้องยื่นเอกสารครบถ้วนตั้งแต่ต้น',
+    'ผู้รับเหมาติดตั้งต้องมี airport ID pass และผ่าน security clearance',
+    'วัสดุและอุปกรณ์บางประเภทไม่สามารถนำเข้าพื้นที่ restricted zone ต้องแจ้งล่วงหน้า',
+  ],
+};
+
+// ── DATE HELPERS ───────────────────────────────────────────────────────────
+const addDays = (d, n) => { const r = new Date(d); r.setDate(r.getDate() + n); return r; };
+const toISO = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+const fromISO = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtDisp = d => `${d.getDate()} ${MONTHS[d.getMonth()]}'${String(d.getFullYear()).slice(2)}`;
+const diffDays = (a, b) => Math.max(1, Math.round((b - a) / 86400000) + 1);
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+let milestones = [];
+let onAirDate = null;
+
+function buildMilestones(type, onAir) {
+  const cfg = CFG[type];
+  const all = [
+    ...cfg.adapted.map(m => ({ ...m, section: 'adapted' })),
+    ...cfg.final.map(m => ({ ...m, section: 'final' })),
+  ];
+  return all.map((m, i) => {
+    const startDate = addDays(onAir, -m.dBefore);
+    let endDate;
+    if (m.key === 'onair') {
+      endDate = onAir;
+    } else if (i < all.length - 1) {
+      endDate = addDays(addDays(onAir, -all[i + 1].dBefore), -1);
+    } else {
+      endDate = startDate;
+    }
+    return {
+      ...m,
+      startDate,
+      endDate,
+      durLabel: m.key === 'onair' ? '—' : `${diffDays(startDate, endDate)} วัน`,
+    };
+  });
+}
+
+function recalcEndDates() {
+  for (let i = 0; i < milestones.length; i++) {
+    const m = milestones[i];
+    if (m.key === 'onair') {
+      m.endDate = onAirDate;
+    } else if (i < milestones.length - 1) {
+      m.endDate = addDays(milestones[i + 1].startDate, -1);
+    }
+    if (m.key !== 'onair') {
+      m.durLabel = `${diffDays(m.startDate, m.endDate)} วัน`;
+    }
+  }
+}
+
+// ── RENDER ─────────────────────────────────────────────────────────────────
+function renderRows(section) {
+  const rows = milestones.filter(m => m.section === section);
+  let n = 0;
+  return rows.map(m => {
+    const idx = milestones.indexOf(m);
+    if (m.type === 'ro') {
+      return `<tr class="ro">
+        <td>★</td>
+        <td colspan="2">${m.label}</td>
+        <td class="dt">${fmtDisp(m.startDate)}</td>
+        <td><span class="dur">${m.durLabel}</span></td>
+        <td class="rm">${m.remark}</td>
+      </tr>`;
+    }
+    n++;
+    return `<tr class="${m.type}">
+      <td>${n}</td>
+      <td>${m.label}</td>
+      <td class="td-edit"><input type="date" class="date-inp" value="${toISO(m.startDate)}" onchange="updateDate(${idx},this.value)"></td>
+      <td class="dt td-calc">${fmtDisp(m.endDate)}</td>
+      <td><span class="dur">${m.durLabel}</span></td>
+      <td class="rm">${m.remark}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderTable() {
+  document.getElementById('tbodyAdapted').innerHTML = renderRows('adapted');
+  document.getElementById('tbodyFinal').innerHTML = renderRows('final');
+}
+
+// ── UPDATE DATE ────────────────────────────────────────────────────────────
+function updateDate(idx, val) {
+  if (!val) return;
+  milestones[idx].startDate = fromISO(val);
+  recalcEndDates();
+  renderTable();
+}
+
+// ── GENERATE ───────────────────────────────────────────────────────────────
+document.getElementById('btnGen').addEventListener('click', () => {
+  const onAirStr = document.getElementById('fOnAir').value;
+  if (!onAirStr) { alert('กรุณาระบุวัน Ads on Air'); return; }
+
+  const client = document.getElementById('fClient').value.trim();
+  const media  = document.getElementById('fMedia').value.trim();
+  const period = document.getElementById('fPeriod').value.trim();
+  const type   = document.querySelector('.pill.active')?.dataset.v || 'digital';
+
+  onAirDate  = fromISO(onAirStr);
+  milestones = buildMilestones(type, onAirDate);
+
+  document.getElementById('rName').textContent = [client, media].filter(Boolean).join(' · ') || '(ไม่ระบุชื่อ)';
+  document.getElementById('rSub').textContent  = period ? `Period: ${period}` : '';
+  document.getElementById('rOA').textContent   = `On Air: ${fmtDisp(onAirDate)}`;
+
+  renderTable();
+
+  const risks = RISK[type] || [];
+  document.getElementById('riskBox').innerHTML = risks.length ? `
+    <div class="risk">
+      <div class="risk-hdr">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        ข้อควรระวัง / Risk Factors
+      </div>
+      <div class="risk-body"><ul>${risks.map(r => `<li>${r}</li>`).join('')}</ul></div>
+    </div>` : '';
+
+  document.getElementById('out').style.display = 'block';
+  document.getElementById('out').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+// ── EXCEL DOWNLOAD ─────────────────────────────────────────────────────────
+document.getElementById('btnDl').addEventListener('click', () => {
+  if (!milestones.length) return;
+
+  const client = document.getElementById('fClient').value.trim() || '—';
+  const media  = document.getElementById('fMedia').value.trim()  || '—';
+  const period = document.getElementById('fPeriod').value.trim() || '—';
+
+  const C = {
+    NAVY:'0D1B35', NAVY2:'1A2F57', ORANGE:'E05C00', WHITE:'FFFFFF',
+    GREEN:'00924A', BLUE_LT:'D6E8FB', ORG_LT:'FFF0E6', BG:'F4F6FA',
+    BLUE_TXT:'003D7A', ORG_TXT:'7D2A00', MUTED:'6B7A99',
+  };
+
+  const ws = {};
+  let R = 0;
+
+  function cell(r, c, v, s) {
+    ws[XLSX.utils.encode_cell({r, c})] = { v, t: typeof v === 'number' ? 'n' : 's', s: s || {} };
+  }
+
+  const hdr = (bg, fg, bold, sz) => ({
+    font: { bold: bold !== false, color: { rgb: fg || C.WHITE }, sz: sz || 10 },
+    fill: { fgColor: { rgb: bg } },
+    alignment: { vertical: 'center' },
+  });
+
+  // Title row
+  cell(R,0,'Plan B Media — Production Timeline', { ...hdr(C.NAVY, C.WHITE, true, 13), alignment: { horizontal:'center', vertical:'center' } });
+  [1,2,3,4,5].forEach(c => cell(R,c,'', hdr(C.NAVY)));
+  R++;
+
+  // Info rows
+  const info  = { font:{ sz:10, color:{rgb:C.NAVY2} }, fill:{fgColor:{rgb:C.BG}} };
+  const infoV = { font:{ sz:10, bold:true, color:{rgb:C.NAVY} }, fill:{fgColor:{rgb:C.BG}} };
+  const infoG = { font:{ sz:10, bold:true, color:{rgb:C.GREEN} }, fill:{fgColor:{rgb:C.BG}} };
+  cell(R,0,'Client:',info); cell(R,1,client,infoV);
+  cell(R,2,'Media:',info);  cell(R,3,media,infoV);
+  cell(R,4,'Period:',info); cell(R,5,period,infoV);
+  R++;
+  cell(R,0,'On Air:',info); cell(R,1,fmtDisp(onAirDate),infoG);
+  R+=2; // blank row
+
+  const COL_HDR = { font:{bold:true,sz:9,color:{rgb:C.NAVY2}}, fill:{fgColor:{rgb:'EEF2FB'}}, alignment:{horizontal:'center'} };
+  const COLS = ['#','รายการ / Milestone','วันเริ่ม','วันสิ้นสุด','ระยะเวลา','หมายเหตุ'];
+
+  function writeSection(label, sectionKey, sectionBg) {
+    // Section bar
+    const secStyle = { font:{bold:true,color:{rgb:C.WHITE},sz:10}, fill:{fgColor:{rgb:sectionBg}} };
+    cell(R,0,label,secStyle);
+    [1,2,3,4,5].forEach(c => cell(R,c,'',secStyle));
+    R++;
+    COLS.forEach((h,c) => cell(R,c,h,COL_HDR));
+    R++;
+
+    let n = 0;
+    milestones.filter(m => m.section === sectionKey).forEach(m => {
+      const isRo = m.type === 'ro';
+      const bg   = isRo ? C.NAVY : (m.type === 'rp' ? C.BLUE_LT : C.ORG_LT);
+      const fg   = isRo ? C.WHITE : (m.type === 'rp' ? C.BLUE_TXT : C.ORG_TXT);
+      const base = { fill:{fgColor:{rgb:bg}}, font:{sz:10,color:{rgb:fg}} };
+      const mono = { ...base, font:{...base.font, name:'Courier New'} };
+      const bold = { ...base, font:{...base.font, bold:true} };
+      n += isRo ? 0 : 1;
+      cell(R,0, isRo ? '★' : n, { ...base, alignment:{horizontal:'center'} });
+      cell(R,1, m.label, isRo ? bold : base);
+      cell(R,2, fmtDisp(m.startDate), mono);
+      cell(R,3, m.key === 'onair' ? fmtDisp(m.startDate) : fmtDisp(m.endDate), mono);
+      cell(R,4, m.durLabel, { ...base, alignment:{horizontal:'center'} });
+      cell(R,5, m.remark, { ...base, font:{...base.font,sz:9} });
+      R++;
+    });
+    R++; // blank gap
+  }
+
+  writeSection('ADAPTED · ขั้นตอนครีเอทีฟ', 'adapted', C.NAVY);
+  writeSection('FINAL · ขั้นตอนผลิตและส่งมอบ', 'final', C.ORANGE);
+
+  ws['!ref']    = XLSX.utils.encode_range({ s:{r:0,c:0}, e:{r:R,c:5} });
+  ws['!merges'] = [{ s:{r:0,c:0}, e:{r:0,c:5} }];
+  ws['!cols']   = [{ wch:5 },{ wch:36 },{ wch:14 },{ wch:14 },{ wch:12 },{ wch:44 }];
+  ws['!rows']   = [{ hpt:22 }];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Timeline');
+
+  const slug = client.replace(/[^a-zA-Zก-๙0-9]/g,'_').replace(/_+/g,'_').slice(0,20);
+  XLSX.writeFile(wb, `Timeline_${slug}_${toISO(onAirDate)}.xlsx`);
+});
+</script>
+</body>
+</html>
